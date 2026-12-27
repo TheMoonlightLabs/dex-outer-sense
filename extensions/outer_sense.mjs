@@ -26,8 +26,24 @@ export function dedupeItems(items) {
   return out;
 }
 
+export const DEMAND_PRESETS = {
+  "mcp-pain": {
+    subreddits: ["mcp", "AI_Agents", "LLMDevs"],
+    query: 'MCP OR "AI agent" ("wish there was" OR "would pay for" OR "tired of")',
+  },
+  "solopreneur-pain": {
+    subreddits: ["Solopreneur", "micro_saas", "SaaS"],
+    query: 'SaaS OR solopreneur ("wish there was" OR "would pay for" OR "tired of")',
+  },
+  "agent-trace": {
+    subreddits: ["AI_Agents", "LLMDevs", "mcp"],
+    query: 'agent trace OR debugging ("wish there was" OR "tired of")',
+  },
+};
+
 export function buildMonidRecipe(platform, query, daysBack = 7) {
-  const q = normalizeQuery(query);
+  const preset = DEMAND_PRESETS[String(query || "").trim().toLowerCase()];
+  const q = preset ? preset.query : normalizeQuery(query);
   const p = String(platform || "").toLowerCase();
   const days = Math.max(1, Math.min(365, Number(daysBack) || 7));
   const afterDate = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
