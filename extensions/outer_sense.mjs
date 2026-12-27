@@ -39,6 +39,10 @@ export const DEMAND_PRESETS = {
     subreddits: ["AI_Agents", "LLMDevs", "mcp"],
     query: 'agent trace OR debugging ("wish there was" OR "tired of")',
   },
+  "redteam-mcp": {
+    subreddits: ["AgentRedTeaming", "mcp", "netsec"],
+    query: 'MCP security OR "red teaming" OR "prompt injection" agent',
+  },
 };
 
 export function buildMonidRecipe(platform, query, daysBack = 7) {
