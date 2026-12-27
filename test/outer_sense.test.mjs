@@ -5,6 +5,7 @@ import outerSenseExtension, {
   dedupeItems,
   buildMonidRecipe,
   formatScanMarkdown,
+  validateNtfyTopic,
 } from "../extensions/outer_sense.mjs";
 
 test("normalizeQuery trims, collapses whitespace, and rejects empty", () => {
@@ -53,7 +54,13 @@ test("formatScanMarkdown formats items and partial warnings cleanly", () => {
   assert.match(md, /Partial source warnings: github: rate limited/);
 });
 
-test("outerSenseExtension registers outer_sense_scan and outer_sense_monid_recipe", () => {
+test("validateNtfyTopic accepts valid slugs and rejects invalid ones", () => {
+  assert.equal(validateNtfyTopic("outer-sense_mcp"), "outer-sense_mcp");
+  assert.throws(() => validateNtfyTopic("bad topic/1"), /3\.\.64/);
+  assert.throws(() => validateNtfyTopic("ab"), /3\.\.64/);
+});
+
+test("outerSenseExtension registers outer_sense_scan, outer_sense_monid_recipe, and outer_sense_alert", () => {
   const registered = [];
   const mockPi = {
     registerTool(def) {
@@ -62,5 +69,5 @@ test("outerSenseExtension registers outer_sense_scan and outer_sense_monid_recip
   };
   outerSenseExtension(mockPi);
   const names = registered.map((t) => t.name).sort();
-  assert.deepEqual(names, ["outer_sense_monid_recipe", "outer_sense_scan"]);
+  assert.deepEqual(names, ["outer_sense_alert", "outer_sense_monid_recipe", "outer_sense_scan"]);
 });
