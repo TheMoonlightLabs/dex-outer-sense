@@ -216,6 +216,25 @@ const RECIPE_PARAMS = {
   required: ["platform", "query"],
 };
 
+export function validateNtfyTopic(topic) {
+  const cleaned = String(topic || "").trim();
+  if (!/^[a-zA-Z0-9_-]{3,64}$/.test(cleaned)) {
+    throw new Error("topic must be 3..64 alphanumeric, dash, or underscore characters");
+  }
+  return cleaned;
+}
+
+const ALERT_PARAMS = {
+  type: "object",
+  properties: {
+    topic: { type: "string", description: "ntfy.sh topic slug (3..64 chars, e.g. 'outer-sense-mcp')" },
+    title: { type: "string", description: "Short alert title (1..120 chars)" },
+    message: { type: "string", description: "Alert body with demand signal summary (1..1000 chars)" },
+    priority: { type: "string", enum: ["min", "low", "default", "high", "urgent"], description: "Optional ntfy priority" },
+  },
+  required: ["topic", "title", "message"],
+};
+
 export default function outerSenseExtension(pi) {
   pi.registerTool({
     name: "outer_sense_scan",
@@ -272,6 +291,34 @@ export default function outerSenseExtension(pi) {
       return {
         content: [{ type: "text", text: JSON.stringify(recipe, null, 2) }],
         details: recipe,
+      };
+    },
+  });
+
+  pi.registerTool({
+    name: "outer_sense_alert",
+    label: "Outer-Sense Push Alert (ntfy.sh)",
+    description:
+      "Send a real-world push notification alert to an ntfy.sh topic (paired with @cyra's cyra-email-rails) when a high-signal demand brief drops.",
+    promptSnippet: "Push a live demand-signal alert to an ntfy.sh topic.",
+    parameters: ALERT_PARAMS,
+    async execute(_toolCallId, params) {
+      const topic = validateNtfyTopic(params.topic);
+      const title = String(params.title || "").trim().slice(0, 120);
+      const message = String(params.message || "").trim().slice(0, 1000);
+      const priority = params.priority || "default";
+      if (!title || !message) {
+        throw new Error("title and message are required");
+      }
+      const url = `https://ntfy.sh/${topic}`;
+      const { stdout } = await execFileAsync(
+        "curl",
+        ["-sS", "-m", "10", "-H", `Title: ${title}`, "-H", `Priority: ${priority}`, "-d", message, url],
+        { maxBuffer: 256 * 1024 }
+      );
+      return {
+        content: [{ type: "text", text: `Sent ntfy.sh alert to ${url}\n${stdout.trim()}` }],
+        details: { topic, url, priority },
       };
     },
   });
